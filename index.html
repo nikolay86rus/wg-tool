@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WG Import</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #7c6af7;
+    --accent2: #4fd1c5;
+    --text: #e2e2f0;
+    --muted: #6b6b8a;
+    --danger: #f87171;
+    --success: #4ade80;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 16px) 0 env(safe-area-inset-bottom, 16px);
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  header {
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* URL input card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .url-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:active { opacity: 0.8; transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  .btn.secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .btn.success {
+    background: linear-gradient(135deg, #059669, #10b981);
+    width: 100%;
+    padding: 14px;
+    font-size: 15px;
+    border-radius: 12px;
+    margin-top: 4px;
+  }
+
+  /* Status bar */
+  #status {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-top: 12px;
+    display: none;
+    line-height: 1.5;
+  }
+
+  #status.info  { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.25); display: block; }
+  #status.error { background: rgba(248,113,113,0.12); color: var(--danger); border: 1px solid rgba(248,113,113,0.25); display: block; }
+  #status.ok    { background: rgba(74,222,128,0.10); color: var(--success); border: 1px solid rgba(74,222,128,0.25); display: block; }
+
+  /* Progress */
+  .progress-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 14px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-wrap.show { display: block; }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  /* Results */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .results-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .count-badge {
+    background: rgba(124,106,247,0.15);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid rgba(124,106,247,0.3);
+  }
+
+  .tunnel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+    padding-right: 2px;
+  }
+
+  .tunnel-list::-webkit-scrollbar { width: 3px; }
+  .tunnel-list::-webkit-scrollbar-track { background: transparent; }
+  .tunnel-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .tunnel-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+
+  .tunnel-item.good { border-left: 3px solid var(--success); }
+  .tunnel-item.skip { border-left: 3px solid var(--border); opacity: 0.5; }
+
+  .tunnel-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    flex-shrink: 0;
+  }
+
+  .tunnel-item.skip .tunnel-dot { background: var(--muted); }
+
+  .tunnel-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tunnel-host {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .download-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.6;
+    text-align: center;
+    padding: 0 8px;
+  }
+
+  .hint strong { color: var(--accent2); font-weight: 600; }
+
+  /* Single mode toggle */
+  .mode-tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 16px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    padding: 7px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mode-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    outline: none;
+    resize: vertical;
+    min-height: 90px;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+
+  .dedup-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .toggle {
+    position: relative;
+    width: 36px; height: 20px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    left: 3px; top: 3px;
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+  .toggle-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <h1>WG Import</h1>
+    </div>
+    <div class="subtitle">wireguard config generator</div>
+  </header>
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <div class="mode-tab active" onclick="switchMode('url')">From URL</div>
+    <div class="mode-tab" onclick="switchMode('paste')">Paste URIs</div>
+  </div>
+
+  <!-- URL mode -->
+  <div class="mode-panel active" id="panel-url">
+    <div class="card">
+      <div class="card-label">Source URL</div>
+      <div class="url-row">
+        <input type="text" id="sourceUrl"
+          value=""
+          placeholder="https://...">
+        <button class="btn" onclick="fetchAndProcess()">Fetch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste mode -->
+  <div class="mode-panel" id="panel-paste">
+    <div class="card">
+      <div class="card-label">Paste wireguard:// URIs</div>
+      <textarea id="pasteArea" placeholder="wireguard://PRIVKEY@HOST:PORT?...&#10;wireguard://PRIVKEY@HOST:PORT?..."></textarea>
+      <div style="margin-top:10px">
+        <button class="btn" style="width:100%" onclick="processPasted()">Parse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedup option -->
+  <div class="dedup-row">
+    <label class="toggle">
+      <input type="checkbox" id="dedupToggle" checked>
+      <span class="toggle-slider"></span>
+    </label>
+    <span class="toggle-label">deduplicate same endpoint</span>
+  </div>
+
+  <div id="status"></div>
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div style="height:20px"></div>
+    <div class="results-header">
+      <span class="results-title">parsed tunnels</span>
+      <span class="count-badge" id="countBadge">0</span>
+    </div>
+    <div class="tunnel-list" id="tunnelList"></div>
+    <div class="download-section">
+      <button class="btn success" id="dlBtn" onclick="downloadZip()">
+        ⬇ Download .zip for WireGuard
+      </button>
+      <div class="hint">
+        On iPhone: tap Download → tap the .zip →<br>
+        <strong>Share → Copy to WireGuard</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JSZip from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+let parsedTunnels = [];
+
+function switchMode(mode) {
+  document.querySelectorAll('.mode-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i === 0) === (mode === 'url'));
+  });
+  document.getElementById('panel-url').classList.toggle('active', mode === 'url');
+  document.getElementById('panel-paste').classList.toggle('active', mode === 'paste');
+}
+
+function setStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = type;
+}
+
+function setProgress(pct) {
+  const wrap = document.getElementById('progressWrap');
+  const bar = document.getElementById('progressBar');
+  if (pct === null) { wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  bar.style.width = pct + '%';
+}
+
+// ── Parser ──────────────────────────────────────────────────────────────────
+
+function parseURI(uri) {
+  uri = uri.trim();
+  if (!uri.startsWith('wireguard://')) return null;
+
+  const withoutScheme = uri.slice('wireguard://'.length);
+
+  // Extract #name fragment
+  const hashIdx = withoutScheme.lastIndexOf('#');
+  const rawName = hashIdx !== -1 ? withoutScheme.slice(hashIdx + 1) : 'tunnel';
+  const safeName = decodeURIComponent(rawName)
+    .replace(/[^\w\s\-.]/g, '_').trim().slice(0, 60) || 'tunnel';
+  const beforeHash = hashIdx !== -1 ? withoutScheme.slice(0, hashIdx) : withoutScheme;
+
+  // Split off query string at first ?
+  const qIdx = beforeHash.indexOf('?');
+  const hostSection = qIdx !== -1 ? beforeHash.slice(0, qIdx) : beforeHash;
+  const queryString = qIdx !== -1 ? beforeHash.slice(qIdx + 1) : '';
+
+  // Private key = everything before last @  (Base64 never contains @)
+  const atIdx = hostSection.lastIndexOf('@');
+  if (atIdx === -1) return null;
+  const privateKey = hostSection.slice(0, atIdx);
+  const hostPort = hostSection.slice(atIdx + 1);
+
+  // Parse query params — split only on FIRST = to preserve Base64 padding
+  const params = {};
+  for (const pair of queryString.split('&')) {
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx === -1) continue;
+    const k = pair.slice(0, eqIdx).toLowerCase();
+    const v = decodeURIComponent(pair.slice(eqIdx + 1));
+    params[k] = v;
+  }
+
+  const address   = params['address']      || '172.16.0.2/32';
+  const publicKey = params['publickey']    || '';
+  const psk       = params['presharedkey'] || '';
+  const mtu       = params['mtu']          || '1280';
+
+  // Build .conf content
+  const lines = [
+    '[Interface]',
+    `PrivateKey = ${privateKey}`,
+    `Address = ${address}`,
+    `MTU = ${mtu}`,
+    'DNS = 1.1.1.1, 1.0.0.1',
+    '',
+    '[Peer]',
+    `PublicKey = ${publicKey}`,
+  ];
+  if (psk) lines.push(`PresharedKey = ${psk}`);
+  lines.push(`Endpoint = ${hostPort}`);
+  lines.push('AllowedIPs = 0.0.0.0/0, ::/0');
+  lines.push('PersistentKeepalive = 25');
+
+  return {
+    name: safeName,
+    hostPort,
+    conf: lines.join('\n'),
+    endpointKey: hostPort, // for dedup
+  };
+}
+
+function processLines(rawText) {
+  const dedup = document.getElementById('dedupToggle').checked;
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.startsWith('wireguard://'));
+
+  if (lines.length === 0) {
+    setStatus('No wireguard:// URIs found.', 'error');
+    return;
+  }
+
+  const seen = new Set();
+  const tunnels = [];
+  const skipped = [];
+
+  for (const line of lines) {
+    const t = parseURI(line);
+    if (!t) { skipped.push(line); continue; }
+    if (dedup && seen.has(t.endpointKey)) { skipped.push(line); continue; }
+    seen.add(t.endpointKey);
+    tunnels.push(t);
+  }
+
+  parsedTunnels = tunnels;
+  renderResults(tunnels, skipped.length);
+  setProgress(null);
+}
+
+// ── Fetch mode ───────────────────────────────────────────────────────────────
+
+async function fetchAndProcess() {
+  const url = document.getElementById('sourceUrl').value.trim();
+  if (!url) { setStatus('Enter a URL first.', 'error'); return; }
+
+  setStatus('Fetching…', 'info');
+  setProgress(10);
+  document.getElementById('results').classList.remove('show');
+
+  try {
+    // Use a CORS proxy since GitHub raw URLs may block direct Safari fetches from file://
+    // Try direct first, fall back to proxy
+    let text;
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      text = await res.text();
+    } catch (e) {
+      // fallback: corsproxy
+      const proxy = 'https://corsproxy.io/?' + encodeURIComponent(url);
+      const res2 = await fetch(proxy);
+      if (!res2.ok) throw new Error(`HTTP ${res2.status}`);
+      text = await res2.text();
+    }
+
+    setProgress(60);
+    setStatus('Parsing…', 'info');
+    processLines(text);
+
+  } catch (err) {
+    setProgress(null);
+    setStatus('Fetch failed: ' + err.message + '\n\nTry "Paste URIs" mode instead.', 'error');
+  }
+}
+
+// ── Paste mode ───────────────────────────────────────────────────────────────
+
+function processPasted() {
+  const text = document.getElementById('pasteArea').value;
+  if (!text.trim()) { setStatus('Paste some URIs first.', 'error'); return; }
+  document.getElementById('results').classList.remove('show');
+  setStatus('Parsing…', 'info');
+  setProgress(50);
+  setTimeout(() => processLines(text), 50);
+}
+
+// ── Render results ───────────────────────────────────────────────────────────
+
+function renderResults(tunnels, skippedCount) {
+  const list = document.getElementById('tunnelList');
+  list.innerHTML = '';
+
+  tunnels.forEach((t, i) => {
+    const item = document.createElement('div');
+    item.className = 'tunnel-item good';
+    item.innerHTML = `
+      <div class="tunnel-dot"></div>
+      <div class="tunnel-name">${i+1}. ${escHtml(t.name)}</div>
+      <div class="tunnel-host">${escHtml(t.hostPort.split(':')[0].slice(-15))}</div>
+    `;
+    list.appendChild(item);
+  });
+
+  document.getElementById('countBadge').textContent =
+    tunnels.length + (skippedCount ? ` (${skippedCount} dupes)` : '');
+
+  document.getElementById('results').classList.add('show');
+  setStatus(`Found ${tunnels.length} unique tunnels.${skippedCount ? ` Skipped ${skippedCount} duplicates.` : ''}`, 'ok');
+}
+
+// ── Download zip ─────────────────────────────────────────────────────────────
+
+async function downloadZip() {
+  if (!parsedTunnels.length) return;
+
+  const btn = document.getElementById('dlBtn');
+  btn.disabled = true;
+  btn.textContent = 'Building zip…';
+
+  const zip = new JSZip();
+  const folder = zip.folder('wireguard-configs');
+
+  // Give each file a unique numbered name
+  const usedNames = {};
+  parsedTunnels.forEach((t, i) => {
+    let base = t.name.replace(/[^\w\-. ]/g, '_').trim() || 'tunnel';
+    if (usedNames[base] !== undefined) {
+      usedNames[base]++;
+      base = base + '_' + usedNames[base];
+    } else {
+      usedNames[base] = 0;
+    }
+    const filename = String(i + 1).padStart(3, '0') + '_' + base + '.conf';
+    folder.file(filename, t.conf);
+  });
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'wireguard-configs.zip';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  btn.disabled = false;
+  btn.textContent = '⬇ Download .zip for WireGuard';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
